@@ -1,13 +1,12 @@
-"use client"
-
-import { useState, useCallback, useEffect } from "react"
-import { Panel, SectionHeader } from "./panel"
-import { StatCard } from "./stat-card"
-import { LogPanel } from "./log-panel"
-import { ProgressBar } from "./progress-bar"
-import { LogEntryData } from "./log-entry"
-import { FolderOpen } from "lucide-react"
-import { cn } from "@/lib/utils"
+"use client";
+import { useState, useCallback, useEffect } from "react";
+import { Panel, SectionHeader } from "./panel";
+import { StatCard } from "./stat-card";
+import { LogPanel } from "./log-panel";
+import { ProgressBar } from "./progress-bar";
+import { LogEntryData } from "./log-entry";
+import { FolderOpen } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface DumperTabProps {
   onStatsChange: (stats: { speed: number; resources: number; files: number }) => void

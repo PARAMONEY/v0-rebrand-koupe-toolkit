@@ -1,5 +1,4 @@
-"use client"
-
+"use client";
 interface ProgressBarProps {
   progress: number
   className?: string

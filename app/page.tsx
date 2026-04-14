@@ -1,13 +1,12 @@
-"use client"
-
-import { useState } from "react"
-import { Header } from "@/components/toolkit/header"
-import { TabNavigation } from "@/components/toolkit/tab-navigation"
-import { PipelineTab } from "@/components/toolkit/pipeline-tab"
-import { DumperTab } from "@/components/toolkit/dumper-tab"
-import { DecryptorTab } from "@/components/toolkit/decryptor-tab"
-import { FixerTab } from "@/components/toolkit/fixer-tab"
-import { BackgroundEffects } from "@/components/toolkit/background-effects"
+"use client";
+import { useState } from "react";
+import { Header } from "@/components/toolkit/header";
+import { TabNavigation } from "@/components/toolkit/tab-navigation";
+import { PipelineTab } from "@/components/toolkit/pipeline-tab";
+import { DumperTab } from "@/components/toolkit/dumper-tab";
+import { DecryptorTab } from "@/components/toolkit/decryptor-tab";
+import { FixerTab } from "@/components/toolkit/fixer-tab";
+import { BackgroundEffects } from "@/components/toolkit/background-effects";
 
 export default function ToolkitPage() {
   const [activeTab, setActiveTab] = useState<"pipe" | "dump" | "dec" | "fix">("pipe")
