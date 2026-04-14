@@ -1,0 +1,3 @@
+Place these files in this folder:
+
+1. RageLib.node - Native addon for GTA V model files (.ydr/.ydd/.yft)

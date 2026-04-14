@@ -1,0 +1,4 @@
+Place these files in this folder:
+
+1. vertexfixer.node - Native vertex fixer addon
+2. adhesive.dll - Vertex fix helper DLL

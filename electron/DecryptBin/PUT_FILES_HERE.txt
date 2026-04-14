@@ -1,0 +1,3 @@
+Place these files in this folder:
+
+1. Calculator.exe - Key calculator for FXAP decryption
