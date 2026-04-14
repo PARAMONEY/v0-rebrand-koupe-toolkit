@@ -1,8 +1,23 @@
 "use client"
 
+import Image from "next/image"
+
 export function BackgroundEffects() {
   return (
     <>
+      {/* Background Image */}
+      <div className="fixed inset-0 z-[0]">
+        <Image
+          src="/background.jpg"
+          alt=""
+          fill
+          className="object-cover"
+          priority
+        />
+        {/* Dark overlay for readability */}
+        <div className="absolute inset-0 bg-[rgba(5,5,8,0.75)]" />
+      </div>
+
       {/* Gradient Orbs */}
       <div 
         className="fixed inset-0 z-[1] pointer-events-none animate-orb-pulse"
