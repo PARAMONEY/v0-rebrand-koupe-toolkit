@@ -1,9 +1,8 @@
-"use client"
-
-import { cn } from "@/lib/utils"
-import { LogEntry, LogEntryData } from "./log-entry"
-import { useRef, useEffect, useState } from "react"
-import { Rocket } from "lucide-react"
+"use client";
+import { cn } from "@/lib/utils";
+import { LogEntry, LogEntryData } from "./log-entry";
+import { useRef, useEffect, useState } from "react";
+import { Rocket } from "lucide-react";
 
 interface LogPanelProps {
   title: string

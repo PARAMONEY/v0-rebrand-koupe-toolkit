@@ -1,13 +1,12 @@
-"use client"
-
-import { useState, useEffect, useCallback } from "react"
-import { Panel, SectionHeader } from "./panel"
-import { StatCard } from "./stat-card"
-import { LogPanel } from "./log-panel"
-import { ProgressBar } from "./progress-bar"
-import { LogEntryData } from "./log-entry"
-import { Play, Square, Link2, FolderOpen, Download, Lock, Wrench } from "lucide-react"
-import { cn } from "@/lib/utils"
+"use client";
+import { useState, useEffect, useCallback } from "react";
+import { Panel, SectionHeader } from "./panel";
+import { StatCard } from "./stat-card";
+import { LogPanel } from "./log-panel";
+import { ProgressBar } from "./progress-bar";
+import { LogEntryData } from "./log-entry";
+import { Play, Square, Link2, FolderOpen, Download, Lock, Wrench } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface PipelineTabProps {
   onStatsChange: (stats: { speed: number; resources: number; files: number }) => void

@@ -1,6 +1,5 @@
-"use client"
-
-import { cn } from "@/lib/utils"
+"use client";
+import { cn } from "@/lib/utils";
 
 interface StatCardProps {
   value: string | number

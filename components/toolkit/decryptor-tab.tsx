@@ -1,13 +1,12 @@
-"use client"
-
-import { useState, useCallback } from "react"
-import { Panel, SectionHeader } from "./panel"
-import { StatCard } from "./stat-card"
-import { LogPanel } from "./log-panel"
-import { ProgressBar } from "./progress-bar"
-import { LogEntryData } from "./log-entry"
-import { Play, X, Folder, RefreshCw, File } from "lucide-react"
-import { cn } from "@/lib/utils"
+"use client";
+import { useState, useCallback } from "react";
+import { Panel, SectionHeader } from "./panel";
+import { StatCard } from "./stat-card";
+import { LogPanel } from "./log-panel";
+import { ProgressBar } from "./progress-bar";
+import { LogEntryData } from "./log-entry";
+import { Play, X, Folder, RefreshCw, File } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface QueueItem {
   name: string

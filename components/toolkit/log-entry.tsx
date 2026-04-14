@@ -1,7 +1,6 @@
-"use client"
-
-import { cn } from "@/lib/utils"
-import { ArrowRight, Check, X, AlertTriangle } from "lucide-react"
+"use client";
+import { cn } from "@/lib/utils";
+import { ArrowRight, Check, X, AlertTriangle } from "lucide-react";
 
 export interface LogEntryData {
   id: string

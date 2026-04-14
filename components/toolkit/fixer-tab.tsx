@@ -1,11 +1,10 @@
-"use client"
+"use client";
+import { useState, useCallback } from "react";
 
-import { useState, useCallback } from "react"
-import { LogPanel } from "./log-panel"
-import { ProgressBar } from "./progress-bar"
-import { LogEntryData } from "./log-entry"
-import { Play, Download, Upload, RefreshCw, FolderOpen, Wrench } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { ProgressBar } from "./progress-bar";
+import { LogEntryData } from "./log-entry";
+import { Play, Download, Upload, RefreshCw, FolderOpen, Wrench } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface ResourceItem {
   name: string
