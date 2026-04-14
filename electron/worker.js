@@ -1,268 +1,304 @@
 /**
- * Fixer Worker - ThePlug Toolkit
+ * Vertex Fixer Worker - ThePlug Toolkit
  * 
- * Receives a list of files ({input, output}) plus configuration.
- * Processes .ydr, .ydd, .yft model files to fix vertex buffers.
+ * Receives a list of files ({input, output}) plus configuration (workerId, ragePath, binPath, adhesivePath).
+ * Loads dependencies: RageLib (for reading/writing GTA V model files) and vertexfixer.node native addon.
  * 
- * REQUIRED FILES (must be in FixerBin folder):
- * - vertexfixer.node (native Node.js addon)
- * - adhesive.dll (vertex fix helper)
+ * Processes files based on extension:
+ * - .ydr (drawable) → fixes all geometry groups
+ * - .ydd (drawable dictionary) → fixes each contained drawable
+ * - .yft (frag type) → fixes drawables, cloth drawables, and animation drawables
  * 
- * REQUIRED FILES (must be in Rage folder):
- * - RageLib DLLs for reading/writing GTA V model files
+ * Vertex fixing uses two methods:
+ * - Legacy (type 1) – Swaps endianness of vertex data according to declaration masks
+ * - Modern (type 2) – Delegates to native addon for complex fixes
  */
 
 const path = require('path');
 const fs = require('fs');
 
-// Worker state
-let rageLib = null;
-let vertexFixer = null;
-let adhesivePath = '';
-let ragePath = '';
-let binPath = '';
+let workerData = null;
+let RageLib = null;
+let addon = null;
 
-// Send message to main process
-function send(data) {
-    if (process.parentPort) {
-        process.parentPort.postMessage(data);
-    }
+function send(message) {
+    process.parentPort.postMessage(message);
 }
 
-function log(message) {
-    send({ log: message });
-}
+process.parentPort.on('message', (msg) => {
+    workerData = msg.files;   // { files: [{input, output}], workerId, ragePath, binPath, adhesivePath }
+    run();
+});
 
-// Load dependencies
-function loadDependencies() {
-    try {
-        // Load RageLib for GTA V model file handling
-        const rageLibPath = path.join(ragePath, 'RageLib.node');
-        if (fs.existsSync(rageLibPath)) {
-            rageLib = require(rageLibPath);
-            log('✓ RageLib loaded');
-        } else {
-            log('✗ RageLib.node not found at: ' + rageLibPath);
-            return false;
-        }
-
-        // Load native vertex fixer addon
-        const fixerPath = path.join(binPath, 'vertexfixer.node');
-        if (fs.existsSync(fixerPath)) {
-            vertexFixer = require(fixerPath);
-            log('✓ VertexFixer loaded');
-        } else {
-            log('✗ vertexfixer.node not found at: ' + fixerPath);
-            return false;
-        }
-
-        return true;
-    } catch (err) {
-        log('✗ Failed to load dependencies: ' + err.message);
-        return false;
-    }
-}
-
-// Legacy vertex fix (type 1) - swaps endianness
 class VertexFixer {
-    constructor(declarationMasks) {
-        this.masks = declarationMasks || [];
-    }
+    // Apply vertex fixes for legacy vertex declarations (type 1)
+    static fixLegacy(vertexBuffer) {
+        if (!vertexBuffer || !vertexBuffer.m_pVertexData || !vertexBuffer.declDataRaw) return 0;
 
-    fixBuffer(buffer, stride) {
-        if (!buffer || buffer.length === 0) return 0;
-        
-        let fixed = 0;
-        const vertexCount = Math.floor(buffer.length / stride);
-        
+        const vertexData = vertexBuffer.m_pVertexData;
+        const vertexCount = vertexBuffer.m_dwVertexCount;
+        const vertexSize = vertexBuffer.m_wVertexSize;
+        let fixedCount = 0;
+
         for (let i = 0; i < vertexCount; i++) {
-            const offset = i * stride;
-            // Swap endianness for each vertex component based on declaration
-            for (const mask of this.masks) {
-                if (offset + mask.offset + mask.size <= buffer.length) {
-                    this.swapEndian(buffer, offset + mask.offset, mask.size);
-                    fixed++;
+            const offset = i * vertexSize;
+            let written = 0;
+            const declMask = vertexData.readUInt32LE(0);
+            const declInfo = vertexData.readBigUInt64LE(8);
+
+            for (let bit = 0; bit < 32; bit++) {
+                if (!(declMask & (1 << bit))) continue;
+
+                const type = Number((declInfo >> BigInt(4 * bit)) & 0xfn);
+                const pos = offset + written;
+
+                switch (type) {
+                    case 0: case 2: case 4: case 8: case 9: case 10:
+                        this.swapDWord(vertexBuffer.m_pVertexData, pos);
+                        written += 4;
+                        fixedCount += 1;
+                        break;
+                    case 1:
+                        this.swapWord(vertexBuffer.m_pVertexData, pos);
+                        this.swapWord(vertexBuffer.m_pVertexData, pos + 2);
+                        written += 4;
+                        fixedCount += 2;
+                        break;
+                    case 3:
+                        this.swapWord(vertexBuffer.m_pVertexData, pos);
+                        this.swapWord(vertexBuffer.m_pVertexData, pos + 2);
+                        this.swapWord(vertexBuffer.m_pVertexData, pos + 4);
+                        this.swapWord(vertexBuffer.m_pVertexData, pos + 6);
+                        written += 8;
+                        fixedCount += 4;
+                        break;
+                    case 5:
+                        this.swapDWord(vertexBuffer.m_pVertexData, pos);
+                        this.swapDWord(vertexBuffer.m_pVertexData, pos + 4);
+                        written += 8;
+                        fixedCount += 2;
+                        break;
+                    case 6:
+                        this.swapDWord(vertexBuffer.m_pVertexData, pos);
+                        this.swapDWord(vertexBuffer.m_pVertexData, pos + 4);
+                        this.swapDWord(vertexBuffer.m_pVertexData, pos + 8);
+                        written += 12;
+                        fixedCount += 3;
+                        break;
+                    case 7:
+                        this.swapDWord(vertexBuffer.m_pVertexData, pos);
+                        this.swapDWord(vertexBuffer.m_pVertexData, pos + 4);
+                        this.swapDWord(vertexBuffer.m_pVertexData, pos + 8);
+                        this.swapDWord(vertexBuffer.m_pVertexData, pos + 12);
+                        written += 16;
+                        fixedCount += 4;
+                        break;
+                    default: break;
                 }
             }
         }
-        
-        return fixed;
+        vertexBuffer.escrow40.fill(0);
+        return fixedCount;
     }
 
-    swapEndian(buffer, offset, size) {
-        if (size === 2) {
-            const temp = buffer[offset];
-            buffer[offset] = buffer[offset + 1];
-            buffer[offset + 1] = temp;
-        } else if (size === 4) {
-            const temp0 = buffer[offset];
-            const temp1 = buffer[offset + 1];
-            buffer[offset] = buffer[offset + 3];
-            buffer[offset + 1] = buffer[offset + 2];
-            buffer[offset + 2] = temp1;
-            buffer[offset + 3] = temp0;
-        }
+    static swapWord(buffer, offset) {
+        const val = buffer.readUInt16LE(offset);
+        buffer.writeUInt16LE(((val >> 8) | ((val & 0xff) << 8)) >>> 0, offset);
+    }
+
+    static swapDWord(buffer, offset) {
+        const val = buffer.readUInt32LE(offset);
+        buffer.writeUInt32LE(
+            ((val >>> 24) & 0xff) |
+            ((val >>> 8) & 0xff00) |
+            ((val << 8) & 0xff0000) |
+            ((val << 24) >>> 0),
+            offset
+        );
     }
 }
 
-// Process a single drawable
-function processDrawable(drawable, filePath) {
-    let fixedCount = 0;
-    
-    try {
-        const geometries = drawable.getGeometries ? drawable.getGeometries() : [];
-        
-        for (const geometry of geometries) {
-            const vertexBuffer = geometry.getVertexBuffer ? geometry.getVertexBuffer() : null;
-            if (vertexBuffer) {
-                // Try modern fix first (native addon)
-                if (vertexFixer && vertexFixer.fixVertexBuffer) {
-                    const result = vertexFixer.fixVertexBuffer(vertexBuffer, adhesivePath);
-                    if (result.reloadRequired) {
-                        // Reload adhesive.dll if requested
-                        vertexFixer.reloadAdhesive(adhesivePath);
-                    }
-                    fixedCount += result.fixed || 0;
-                } else {
-                    // Fallback to legacy fix
-                    const fixer = new VertexFixer([
-                        { offset: 0, size: 4 },   // Position X
-                        { offset: 4, size: 4 },   // Position Y
-                        { offset: 8, size: 4 },   // Position Z
-                        { offset: 12, size: 4 },  // Normal
-                    ]);
-                    const stride = geometry.getStride ? geometry.getStride() : 32;
-                    fixedCount += fixer.fixBuffer(vertexBuffer, stride);
-                }
+function applyFixToDrawable(drawable) {
+    const fixType = drawable.m_fixType;
+    if (fixType === 0) return false;
+    if (fixType === 1) {
+        VertexFixer.fixLegacy(drawable);
+        return true;
+    }
+    if (fixType === 2) {
+        try {
+            const fixData = {
+                vertexData: drawable.m_pVertexData,
+                declaration: drawable.declDataRaw.slice(0, 16),
+                escrow40: drawable.escrow40,
+                escrow44: drawable.escrow44,
+                escrow54: drawable.escrow54,
+                vertexCount: drawable.m_dwVertexCount,
+                vertexSize: drawable.m_wVertexSize
+            };
+            const fixedBuffer = addon.applyFix(fixData);
+            for (let i = 0; i < fixedBuffer.length; i++) {
+                drawable.m_pVertexData[i] = fixedBuffer[i];
             }
+            drawable.escrow40.fill(0);
+            drawable.escrow44.fill(0);
+            drawable.escrow54.fill(0);
+            return true;
+        } catch (err) {
+            if (err.message && err.message.includes('reloadAdhesive')) {
+                send({ log: `[W${workerData.workerId}] Reloading adhesive...` });
+                try { addon.reloadAdhesive(); } catch {}
+            }
+            throw err;
         }
-    } catch (err) {
-        log(`✗ Error processing drawable in ${path.basename(filePath)}: ${err.message}`);
     }
-    
-    return fixedCount;
+    return false;
 }
 
-// Process file based on extension
+function fixGeometries(geometries) {
+    let fixed = 0;
+    if (!geometries) return 0;
+    for (const geom of geometries) {
+        if (!geom) continue;
+        for (let i = 0; i < 4; i++) {
+            try {
+                const vertexBuffer = geom.m_vertexBuffers[i];
+                if (vertexBuffer && applyFixToDrawable(vertexBuffer)) fixed++;
+            } catch (err) {}
+        }
+    }
+    return fixed;
+}
+
+function fixDrawable(drawable) {
+    let fixed = 0;
+    for (const geomGroup of drawable.m_geometryGroups) {
+        if (!geomGroup?.m_geometries) continue;
+        for (const geom of geomGroup.m_geometries.items) {
+            if (!geom?.m_geometries?.items) continue;
+            fixed += fixGeometries(geom.m_geometries.items);
+        }
+    }
+    return fixed;
+}
+
+function fixDrawableDict(drawableDict) {
+    let fixed = 0;
+    for (const group of drawableDict.m_groups || []) {
+        if (!group?.items) continue;
+        for (const drawable of group.items) {
+            if (!drawable?.m_geometries?.items) continue;
+            fixed += fixGeometries(drawable.m_geometries.items);
+        }
+    }
+    return fixed;
+}
+
+function fixFragType(fragType) {
+    let fixed = 0;
+    for (const drawable of fragType.m_drawables) {
+        if (!drawable) continue;
+        try {
+            fixed += fixDrawable(drawable);
+        } catch (err) {}
+    }
+    if (fragType.m_pDrawable) fixed += fixDrawableDict(fragType.m_pDrawable);
+    if (fragType.m_clothDrawable) fixed += fixDrawableDict(fragType.m_clothDrawable);
+    const animDrawables = fragType.m_animDrawable?.m_drawables?.items;
+    if (animDrawables) {
+        for (const ad of animDrawables) {
+            if (ad?.m_pDrawable) fixed += fixDrawableDict(ad.m_pDrawable);
+        }
+    }
+    return fixed;
+}
+
 function processFile(inputPath, outputPath) {
-    const ext = path.extname(inputPath).toLowerCase();
-    let fixedCount = 0;
-    
+    let fixed = 0;
     try {
-        // Ensure output directory exists
-        fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-        
-        if (!rageLib) {
-            // If RageLib not loaded, just copy the file
-            fs.copyFileSync(inputPath, outputPath);
+        const resource = new RageLib.ResourceData(inputPath);
+        if (!resource.isValid) {
+            send({ log: `[W${workerData.workerId}] ✗ ${path.basename(inputPath)} is not a valid resource` });
             return 0;
         }
-        
+        const data = resource.getData();
+        const ext = path.extname(inputPath).toLowerCase();
+
         if (ext === '.ydr') {
-            // Drawable - single model
-            const drawable = rageLib.loadDrawable(inputPath);
-            fixedCount = processDrawable(drawable, inputPath);
-            rageLib.saveDrawable(drawable, outputPath);
-            
+            const drawable = new RageLib.Drawable(data, 0, resource);
+            fixed = fixDrawable(drawable);
         } else if (ext === '.ydd') {
-            // Drawable Dictionary - multiple models
-            const dict = rageLib.loadDrawableDictionary(inputPath);
-            const drawables = dict.getDrawables ? dict.getDrawables() : [];
-            
-            for (const drawable of drawables) {
-                fixedCount += processDrawable(drawable, inputPath);
+            const dictionary = new RageLib.Dictionary(data, 0, resource, RageLib.Drawable);
+            for (const item of dictionary.m_data.items) {
+                if (item) fixed += fixDrawable(item);
             }
-            rageLib.saveDrawableDictionary(dict, outputPath);
-            
         } else if (ext === '.yft') {
-            // Fragment Type - vehicles, destructibles
-            const frag = rageLib.loadFragType(inputPath);
-            
-            // Fix main drawables
-            const drawables = frag.getDrawables ? frag.getDrawables() : [];
-            for (const drawable of drawables) {
-                fixedCount += processDrawable(drawable, inputPath);
+            const frag = new RageLib.FragType(data, 0, resource);
+            if (frag.m_drawableCount > 0) {
+                for (const drawable of frag.m_drawables) {
+                    try { fixDrawable(drawable); } catch {}
+                }
             }
-            
-            // Fix cloth drawables
-            const clothDrawables = frag.getClothDrawables ? frag.getClothDrawables() : [];
-            for (const drawable of clothDrawables) {
-                fixedCount += processDrawable(drawable, inputPath);
+            if (frag.m_pDrawable) fixed += fixDrawableDict(frag.m_pDrawable);
+            if (frag.m_clothDrawable) fixed += fixDrawableDict(frag.m_clothDrawable);
+            const animDrawables = frag.m_animDrawable?.m_drawables?.items;
+            if (animDrawables) {
+                for (const ad of animDrawables) {
+                    if (ad?.m_pDrawable) fixed += fixDrawableDict(ad.m_pDrawable);
+                }
             }
-            
-            // Fix animation drawables
-            const animDrawables = frag.getAnimDrawables ? frag.getAnimDrawables() : [];
-            for (const drawable of animDrawables) {
-                fixedCount += processDrawable(drawable, inputPath);
-            }
-            
-            rageLib.saveFragType(frag, outputPath);
-            
-        } else {
-            // Unknown extension, just copy
-            fs.copyFileSync(inputPath, outputPath);
         }
-        
-        if (fixedCount > 0) {
-            log(`✓ Fixed ${fixedCount} vertex buffers in ${path.basename(inputPath)}`);
-        }
-        
+
+        fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+        resource.saveNewFile(outputPath);
+        send({ log: `[W${workerData.workerId}] ✓ ${path.basename(inputPath)} → fixed ${fixed} buffers` });
     } catch (err) {
-        log(`✗ Failed to process ${path.basename(inputPath)}: ${err.message}`);
-        // Copy original on error
+        send({ log: `[W${workerData.workerId}] ✗ ${path.basename(inputPath)}: ${err.message}` });
         try {
+            fs.mkdirSync(path.dirname(outputPath), { recursive: true });
             fs.copyFileSync(inputPath, outputPath);
-        } catch {}
+        } catch (copyErr) {}
     }
-    
-    return fixedCount;
+    return fixed;
 }
 
-// Main worker entry point
-function main(config) {
-    const { files, workerId, adhesivePath: ap, ragePath: rp, binPath: bp } = config;
-    
-    adhesivePath = ap;
-    ragePath = rp;
-    binPath = bp;
-    
-    log(`Worker ${workerId} starting with ${files.length} files`);
-    
-    // Load dependencies
-    const loaded = loadDependencies();
-    if (!loaded) {
-        log(`Worker ${workerId}: Running in copy-only mode (dependencies not available)`);
+function run() {
+    try {
+        // Load RageLib
+        RageLib = require(path.join(workerData.ragePath, 'RageLib'));
+    } catch (err) {
+        send({ log: `[W${workerData.workerId}] Failed to load RageLib: ${err.message}` });
+        send({ done: true, fixed: 0, processed: 0 });
+        process.exit(0);
     }
-    
+
+    try {
+        // Load native vertex fixer addon
+        addon = require(path.join(workerData.binPath, 'vertexfixer.node'));
+        addon.reloadAdhesive(workerData.adhesivePath);
+    } catch (err) {
+        send({ log: `[W${workerData.workerId}] ✗ Failed to load native addon: ${err.message}` });
+        send({ done: true, fixed: 0, processed: 0 });
+        process.exit(0);
+    }
+
+    const { ResourceData, Drawable, Dictionary, FragType } = RageLib;
     let totalFixed = 0;
     let processed = 0;
-    
-    for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        const fixed = processFile(file.input, file.output);
-        totalFixed += fixed;
-        processed++;
-        
-        // Report progress
-        send({
-            progress: {
-                current: i + 1,
-                total: files.length
-            }
-        });
-    }
-    
-    // Report completion
-    send({
-        done: true,
-        fixed: totalFixed,
-        processed: processed
-    });
-}
 
-// Listen for messages from main process
-if (process.parentPort) {
-    process.parentPort.on('message', (config) => {
-        main(config);
-    });
+    try {
+        for (const file of workerData.files) {
+            try {
+                totalFixed += processFile(file.input, file.output);
+            } catch (err) {
+                send({ log: `[W${workerData.workerId}] Error processing ${file.input}: ${err.message}` });
+            }
+            processed++;
+            send({ progress: { current: processed, total: workerData.files.length } });
+        }
+    } catch (err) {
+        send({ log: `[W${workerData.workerId}] Worker error: ${err.message}` });
+    }
+
+    send({ done: true, fixed: totalFixed, processed: processed });
 }
