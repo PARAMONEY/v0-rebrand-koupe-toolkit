@@ -1,0 +1,148 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* ThePlug Toolkit - Dark Cyan Theme */
+  --bg0: #050508;
+  --bg1: #0c0c10;
+  --bg2: #12121a;
+  --bg3: #1a1a24;
+  --bg4: #222230;
+  
+  --b0: rgba(255,255,255,0.04);
+  --b1: rgba(255,255,255,0.08);
+  --b2: rgba(255,255,255,0.14);
+  
+  --accent: #0099dd;
+  --accent-d: #006699;
+  --accent-hi: #44ccff;
+  --accent-glow: rgba(0,153,221,0.25);
+  
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --fail: #ef4444;
+  
+  --t1: #f0f0f5;
+  --t2: #8a8fa8;
+  --t3: #4a4f68;
+  --t4: #2a2f44;
+
+  --background: var(--bg0);
+  --foreground: var(--t1);
+  --card: rgba(4,8,12,0.45);
+  --card-foreground: var(--t1);
+  --popover: var(--bg2);
+  --popover-foreground: var(--t1);
+  --primary: var(--accent);
+  --primary-foreground: #ffffff;
+  --secondary: var(--b0);
+  --secondary-foreground: var(--t2);
+  --muted: var(--bg3);
+  --muted-foreground: var(--t3);
+  --accent-color: var(--accent);
+  --accent-foreground: #ffffff;
+  --destructive: var(--fail);
+  --destructive-foreground: #ffffff;
+  --border: rgba(255,255,255,0.08);
+  --input: rgba(255,255,255,0.04);
+  --ring: var(--accent);
+  --radius: 12px;
+}
+
+@theme inline {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent-color);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0,136,204,0.25);
+  border-radius: 99px;
+}
+
+/* Animations */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+@keyframes barSlide {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+@keyframes orbPulse {
+  0% { opacity: 0.8; transform: scale(1); }
+  50% { opacity: 1; }
+  100% { opacity: 0.9; transform: scale(1.05); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateX(-3px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.animate-pulse-slow {
+  animation: pulse 2s infinite;
+}
+
+.animate-bar-slide {
+  animation: barSlide 4s linear infinite;
+}
+
+.animate-orb-pulse {
+  animation: orbPulse 8s ease-in-out infinite alternate;
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.13s ease-out;
+}
+
+.animate-spin-fast {
+  animation: spin 0.6s linear infinite;
+}
