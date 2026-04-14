@@ -5,57 +5,54 @@
  * Receives configuration via postMessage and reports progress back.
  */
 
-const FiveMDecryptor = require('./decryptor');
-
-// Send message to main process
-function send(type, data) {
-    if (process.parentPort) {
-        process.parentPort.postMessage({ type, data });
-    }
+function send(msg) {
+    try { process.parentPort.postMessage(msg); } catch (_) {}
 }
 
-// Main worker entry
-async function main(config) {
-    const decryptor = new FiveMDecryptor();
-    
-    // Configure paths
-    decryptor.configure({
+process.on('uncaughtException', (err) => {
+    send({ type: 'error', message: 'Worker crash: ' + (err.stack || err.message || String(err)) });
+    send({ type: 'done' });
+});
+
+process.on('unhandledRejection', (err) => {
+    send({ type: 'error', message: 'Worker rejection: ' + (err && err.stack ? err.stack : String(err)) });
+    send({ type: 'done' });
+});
+
+process.parentPort.on('message', (e) => {
+    var config = e.data;
+    runDecrypt(config).then(function () {
+        send({ type: 'done' });
+    }).catch(function (err) {
+        send({ type: 'error', message: 'Decrypt error: ' + (err.stack || err.message || String(err)) });
+        send({ type: 'done' });
+    });
+});
+
+async function runDecrypt(config) {
+    var FiveMDecryptor;
+    try {
+        FiveMDecryptor = require('./decryptor');
+    } catch (loadErr) {
+        send({ type: 'error', message: 'Failed to load decryptor module: ' + (loadErr.stack || loadErr.message) });
+        return;
+    }
+
+    var decryptor = new FiveMDecryptor();
+
+    decryptor.overridePaths({
         decryptBinPath: config.decryptBinPath,
         fiveMPath: config.fiveMPath,
         toolsPath: config.toolsPath
     });
-    
-    // Forward progress events
-    decryptor.on('progress', (data) => {
-        send('progress', data);
-    });
-    
-    decryptor.on('complete', (stats) => {
-        send('decrypt-complete', stats);
-        send('done', null);
-    });
-    
-    decryptor.on('stopped', () => {
-        send('progress', { type: 'stopped', message: 'Decryption stopped by user' });
-        send('done', null);
-    });
-    
-    try {
-        await decryptor.startDecryption({
-            inputDir: config.inputDir,
-            outputDir: config.outputDir,
-            tempDir: config.tempDir,
-            keySource: config.keySource
-        });
-    } catch (err) {
-        send('error', { message: err.message || String(err) });
-        send('done', null);
-    }
-}
 
-// Listen for messages from main process
-if (process.parentPort) {
-    process.parentPort.on('message', (config) => {
-        main(config);
+    decryptor.on('progress', function (d) { send({ type: 'progress', data: d }); });
+    decryptor.on('complete', function (d) { send({ type: 'complete', data: d }); });
+
+    await decryptor.startDecryption({
+        inputDir: config.inputDir,
+        outputDir: config.outputDir,
+        tempDir: config.tempDir,
+        keySource: config.keySource
     });
 }
