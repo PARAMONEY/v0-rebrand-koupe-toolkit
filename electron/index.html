@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ThePlug Toolkit</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg0:#050508;--bg1:#0c0c10;--bg2:#12121a;--bg3:#1a1a24;--bg4:#222230;
+  --b0:rgba(255,255,255,.04);--b1:rgba(255,255,255,.08);--b2:rgba(255,255,255,.14);
+  --accent:#0099dd;--accent-d:#006699;--accent-hi:#44ccff;--accent-glow:rgba(0,153,221,.25);
+  --ok:#22c55e;--warn:#f59e0b;--fail:#ef4444;
+  --t1:#f0f0f5;--t2:#8a8fa8;--t3:#4a4f68;--t4:#2a2f44;
+  --f:'Inter',system-ui,sans-serif;--m:'JetBrains Mono',monospace;
+  --r:12px;--r2:8px;
+}
+html{background:#000}
+body{font-family:var(--f);background:transparent;height:100vh;overflow:hidden;color:var(--t1);-webkit-font-smoothing:antialiased;user-select:none}
+
+/* BG LAYERS */
+canvas#bgC{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.45}
+#bgOrbs{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 70% 55% at -5% -5%,rgba(0,136,204,.28) 0%,transparent 65%),radial-gradient(ellipse 50% 40% at 105% 105%,rgba(0,120,180,.2) 0%,transparent 60%),radial-gradient(ellipse 35% 28% at 50% 110%,rgba(0,136,204,.12) 0%,transparent 55%);animation:orbP 8s ease-in-out infinite alternate}
+@keyframes orbP{0%{opacity:.8;transform:scale(1)}50%{opacity:1}100%{opacity:.9;transform:scale(1.05)}}
+#bgNoise{position:fixed;inset:0;z-index:2;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)' opacity='0.04'/%3E%3C/svg%3E");opacity:.4}
+#bgVig{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse 90% 85% at 50% 50%,transparent 45%,rgba(0,0,0,.45) 100%)}
+.bgImg{position:fixed;inset:0;z-index:0;background:url('background.jpg') center 30%/cover no-repeat;opacity:.25;pointer-events:none}
+
+/* SHELL */
+.shell{position:relative;z-index:10;height:100vh;display:flex;flex-direction:column;max-width:1520px;margin:0 auto}
+
+/* HEADER */
+.hdr{display:flex;align-items:center;padding:0 18px;height:56px;flex-shrink:0;background:rgba(4,8,12,.55);border-bottom:1px solid rgba(0,136,204,.18);backdrop-filter:blur(8px);position:relative;overflow:hidden}
+.hdr-bar{position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent 0%,#005f8c 10%,#0088cc 30%,#4dc9f6 50%,#0088cc 70%,#005f8c 90%,transparent 100%);background-size:300% 100%;animation:barSlide 4s linear infinite}
+@keyframes barSlide{0%{background-position:100% 0}100%{background-position:-100% 0}}
+.hdr-brand{display:flex;align-items:center;gap:10px}
+.hdr-icon{width:34px;height:34px;border-radius:9px;overflow:hidden;box-shadow:0 0 14px var(--accent-glow)}
+.hdr-icon img{width:100%;height:100%;object-fit:cover}
+.hdr-name{font-size:15px;font-weight:700;letter-spacing:.5px}
+.hdr-pfx{color:var(--accent-hi)}
+.hdr-sub{font-size:10px;color:var(--t3);font-family:var(--m);letter-spacing:.1em;text-transform:uppercase}
+.hdr-mid{margin-left:auto;display:flex;gap:18px}
+.hdr-stat{text-align:center}
+.hdr-stat-val{font-size:12px;font-weight:700;font-family:var(--m);color:var(--t1)}
+.hdr-stat-val.accent{color:var(--accent-hi)}
+.hdr-stat-lbl{font-size:8px;color:var(--t3);text-transform:uppercase;letter-spacing:1px}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.discord-btn{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;background:rgba(88,101,242,.12);border:1px solid rgba(88,101,242,.25);cursor:pointer;transition:.2s;text-decoration:none}
+.discord-btn:hover{background:rgba(88,101,242,.25);border-color:rgba(88,101,242,.5)}
+
+/* TABS */
+.tabs{display:flex;gap:0;flex-shrink:0;background:rgba(4,8,12,.5);border-bottom:1px solid rgba(0,136,204,.12);backdrop-filter:blur(6px);padding:0 18px}
+.tab{padding:10px 22px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--t3);cursor:pointer;border-bottom:2px solid transparent;transition:.2s;position:relative}
+.tab:hover{color:var(--t2)}
+.tab.active{color:var(--accent-hi);border-bottom-color:var(--accent-hi)}
+.tab.active::after{content:'';position:absolute;bottom:0;left:20%;right:20%;height:2px;background:var(--accent-hi);filter:blur(4px)}
+
+/* PANES */
+.pane{display:none;flex:1;overflow:hidden;opacity:0;transition:opacity .15s ease}
+.pane.active{display:flex;flex-direction:column;opacity:1}
+
+/* SHARED COMPONENTS */
+.panel{background:rgba(4,8,12,.45);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:14px;display:flex;flex-direction:column;overflow:hidden;backdrop-filter:blur(8px);transition:border-color .2s}
+.panel:hover{border-color:rgba(0,136,204,.18)}
+.sec-hd{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--b0);flex-shrink:0}
+.sec-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent-glow)}
+.sec-lbl{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--t3)}
+input[type=text],textarea{width:100%;padding:9px 12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;color:var(--t1);font-family:var(--m);font-size:12px;outline:none;transition:.15s}
+input:focus,textarea:focus{border-color:rgba(0,136,204,.45);box-shadow:0 0 0 3px rgba(0,136,204,.08)}
+input::placeholder,textarea::placeholder{color:var(--t4)}
+.btn{padding:10px 16px;border:1px solid transparent;border-radius:10px;font-family:var(--f);font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:.2s;white-space:nowrap}
+.btn-p{background:linear-gradient(135deg,var(--accent-d),var(--accent));color:#fff;border-color:rgba(0,136,204,.45);box-shadow:0 4px 16px var(--accent-glow)}
+.btn-p:hover{filter:brightness(1.15);transform:translateY(-1px)}
+.btn-p:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.btn-s{background:var(--b0);color:var(--t2);border:1px solid var(--b1)}
+.btn-s:hover{background:var(--b1);color:var(--t1)}
+.btn-d{background:rgba(239,68,68,.1);color:var(--fail);border:1px solid rgba(239,68,68,.25)}
+.btn-d:hover{background:rgba(239,68,68,.2)}
+.btn-g{background:rgba(34,197,94,.1);color:var(--ok);border:1px solid rgba(34,197,94,.25)}
+.btn-g:hover{background:rgba(34,197,94,.2)}
+.ibtn{width:36px;height:36px;flex-shrink:0;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;color:var(--t3);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s;backdrop-filter:blur(8px)}
+.ibtn:hover{background:rgba(0,136,204,.12);border-color:rgba(0,136,204,.3);color:var(--t1)}
+
+/* stat cards */
+.sg{display:grid;gap:5px}
+.sc{background:rgba(255,255,255,.015);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:10px;text-align:center;backdrop-filter:blur(8px);transition:.15s}
+.sc:hover{border-color:rgba(0,136,204,.2);transform:translateY(-1px)}
+.sc-v{font-family:var(--m);font-size:18px;font-weight:700;color:var(--t1);line-height:1.2}
+.sc-v.cyan{color:var(--accent-hi)}.sc-v.green{color:var(--ok)}.sc-v.red{color:var(--fail)}.sc-v.warn{color:var(--warn)}
+.sc-l{font-size:9px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--t3);margin-top:2px}
+
+/* log base */
+.log-w{flex:1;display:flex;flex-direction:column;background:rgba(255,255,255,.01);border:1px solid rgba(255,255,255,.07);border-radius:14px;overflow:hidden;min-height:0;backdrop-filter:blur(8px)}
+.log-hdr{display:flex;align-items:center;padding:7px 12px;border-bottom:1px solid rgba(255,255,255,.06);flex-shrink:0;background:rgba(0,0,0,.08);gap:6px}
+.log-title{font-family:var(--m);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--t3);display:flex;align-items:center;gap:6px}
+.log-title::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.log-tabs{display:flex;gap:2px;margin-left:auto}
+.log-tab{padding:3px 8px;border-radius:5px;font-size:9px;font-weight:600;color:var(--t3);cursor:pointer;background:transparent;border:none;font-family:var(--f);transition:.15s}
+.log-tab:hover{color:var(--t2);background:var(--b0)}
+.log-tab.active{color:var(--accent-hi);background:var(--accent-glow)}
+.log-act{padding:3px 8px;border-radius:4px;font-size:9px;font-weight:600;color:var(--t3);background:var(--bg2);border:1px solid var(--b0);cursor:pointer;font-family:var(--f);transition:.15s;margin-left:4px}
+.log-act:hover{color:var(--t2);border-color:var(--b1)}
+.log-body{flex:1;overflow-y:auto;padding:5px 7px;display:flex;flex-direction:column;gap:1px;font-family:var(--m);font-size:11px;line-height:1.6}
+.log-body::-webkit-scrollbar{width:3px}
+.log-body::-webkit-scrollbar-track{background:transparent}
+.log-body::-webkit-scrollbar-thumb{background:rgba(0,136,204,.25);border-radius:99px}
+.le{display:flex;align-items:flex-start;gap:7px;padding:3px 8px;border-radius:6px;font-family:var(--m);font-size:11px;flex-shrink:0;border:1px solid transparent;animation:fadeIn .13s ease-out}
+@keyframes fadeIn{from{opacity:0;transform:translateX(-3px)}to{opacity:1;transform:none}}
+.le .ts{color:var(--t4);font-size:10px;flex-shrink:0;min-width:58px}
+.le .ic{flex-shrink:0;width:12px;text-align:center}
+.le .msg{flex:1;word-break:break-word}
+.le.info .ic{color:var(--accent-hi)}.le.info .msg{color:var(--t2)}
+.le.success .ic{color:var(--ok)}.le.success .msg{color:var(--ok)}
+.le.error .ic{color:var(--fail)}.le.error .msg{color:var(--fail)}
+.le.warn .ic{color:var(--warn)}.le.warn .msg{color:var(--warn)}
+.le.head .msg{color:var(--accent-hi);font-weight:700}
+
+/* progress bar */
+.pbar{width:100%;height:4px;background:rgba(0,0,0,.3);border-radius:9px;overflow:hidden}
+.pfill{height:100%;border-radius:9px;width:0%;background:linear-gradient(90deg,var(--accent-d),var(--accent-hi));transition:width .4s ease;box-shadow:0 0 8px var(--accent-glow)}
+
+/* resource list shared */
+.rlist{flex:1;overflow-y:auto;border:1px solid var(--b0);border-radius:var(--r2);background:rgba(0,0,0,.2)}
+.rlist::-webkit-scrollbar{width:4px}
+.rlist::-webkit-scrollbar-thumb{background:var(--b2);border-radius:3px}
+.ri{display:flex;align-items:center;gap:8px;padding:6px 10px;cursor:pointer;transition:.1s;border-bottom:1px solid var(--b0);font-size:12px}
+.ri:hover{background:var(--b0)}
+.ri input[type=checkbox]{accent-color:var(--accent);width:14px;height:14px;flex-shrink:0}
+.ri-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--m);font-size:11px}
+.ri-files{font-size:10px;color:var(--t3);font-family:var(--m);flex-shrink:0}
+.empty-s{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--t4);gap:8px;font-size:12px;text-align:center;padding:20px}
+.empty-s .ico{font-size:36px;opacity:.2}
+
+/* feed items (decrypt) */
+.fi{display:flex;align-items:center;gap:7px;padding:4px 8px;border-radius:7px;font-family:var(--m);font-size:11px;flex-shrink:0;border:1px solid transparent;animation:fadeIn .13s ease-out}
+.fi.success{background:rgba(34,197,94,.07);border-color:rgba(34,197,94,.17);color:#86efac}
+.fi.copied{background:rgba(245,158,11,.07);border-color:rgba(245,158,11,.17);color:#fcd34d}
+.fi.failed{background:rgba(239,68,68,.07);border-color:rgba(239,68,68,.18);color:#fca5a5}
+.fi.processing{background:rgba(0,136,204,.03);border-color:rgba(0,136,204,.2);color:var(--accent-hi)}
+.fi.resource{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.08);color:var(--t2)}
+.fi-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.fi.success .fi-dot{background:#86efac}.fi.copied .fi-dot{background:#fcd34d}.fi.failed .fi-dot{background:#fca5a5}
+.fi.processing .fi-dot{background:var(--accent);animation:pulse .65s infinite}
+.fi-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi-tag{font-size:9px;opacity:.45;text-transform:uppercase;letter-spacing:.08em;flex-shrink:0}
+
+/* worker chips (fixer) */
+.wchips{display:flex;gap:6px}
+.wchip{flex:1;padding:6px 8px;background:rgba(12,22,40,.5);border:1px solid rgba(255,255,255,.06);border-radius:8px}
+.wchip-top{display:flex;align-items:center;gap:4px;margin-bottom:4px}
+.wdot{width:5px;height:5px;border-radius:50%;background:var(--t4);flex-shrink:0;transition:.3s}
+.wdot.on{background:var(--ok);box-shadow:0 0 6px var(--ok);animation:pulse 1.2s infinite}
+.wdot.done{background:var(--accent-hi);box-shadow:0 0 6px var(--accent)}
+.wlbl{font-size:9px;color:var(--t4);flex:1;font-family:var(--m)}
+.wpct{font-size:9px;font-weight:600;color:var(--t3);font-family:var(--m)}
+.wbar{height:3px;background:rgba(0,0,0,.3);border-radius:3px;overflow:hidden}
+.wfill{height:100%;border-radius:3px;width:0%;transition:width .35s ease;background:linear-gradient(90deg,var(--accent-d),var(--accent-hi))}
+
+/* ring (decrypt) */
+.ring-w{width:80px;height:80px;position:relative;flex-shrink:0}
+.ring-w svg{transform:rotate(-90deg);width:100%;height:100%}
+.ring-track{fill:none;stroke:rgba(255,255,255,.06);stroke-width:8}
+.ring-fill{fill:none;stroke:url(#rg);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset .55s cubic-bezier(.4,0,.2,1);filter:drop-shadow(0 0 7px rgba(0,136,204,.65))}
+.ring-pct{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:var(--m);font-size:16px;font-weight:700;color:var(--t1)}
+
+/* step toggles */
+.step-toggles{display:flex;gap:8px}
+.step-toggle{display:flex;align-items:center;gap:5px;padding:6px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.08);cursor:pointer;transition:.2s;font-size:11px;font-weight:600;color:var(--t3)}
+.step-toggle.on{border-color:rgba(0,136,204,.35);background:rgba(0,136,204,.1);color:var(--accent-hi)}
+.st-dot{width:7px;height:7px;border-radius:50%;background:var(--fail);display:inline-block;transition:.2s;flex-shrink:0;box-shadow:0 0 4px var(--fail)}
+.step-toggle.on .st-dot{background:var(--ok);box-shadow:0 0 6px var(--ok)}
+
+/* folder cards (fixer) */
+.fcard{display:flex;align-items:center;gap:12px;padding:12px 14px;background:rgba(12,22,40,.5);border:1px solid rgba(255,255,255,.08);border-radius:14px;cursor:pointer;transition:.2s;backdrop-filter:blur(10px)}
+.fcard:hover{border-color:rgba(0,136,204,.25);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.fcard-ico{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.fcard-ico.inp{background:linear-gradient(135deg,#0369a1,#0ea5e9);border:1px solid rgba(56,189,248,.5)}
+.fcard-ico.out{background:linear-gradient(135deg,#065f46,#10b981);border:1px solid rgba(52,211,153,.4)}
+.fcard-body{flex:1;min-width:0}
+.fcard-tag{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--t4)}
+.fcard-title{font-size:12px;font-weight:700;color:var(--t2)}
+.fcard-path{font-size:10px;font-family:var(--m);color:var(--t4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcard-badge{flex-shrink:0;font-size:10px;font-weight:700;padding:3px 10px;border-radius:16px}
+.fcard-badge.inp{background:rgba(56,189,248,.14);color:var(--accent-hi);border:1px solid rgba(56,189,248,.28)}
+.fcard-badge.out{background:rgba(52,211,153,.12);color:var(--ok);border:1px solid rgba(52,211,153,.24)}
+
+/* layout helpers */
+.two-col{display:flex;gap:8px;flex:1;overflow:hidden}
+.col-l{width:320px;min-width:280px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.col-r{flex:1;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.three-col{display:grid;grid-template-columns:270px 1fr 240px;gap:8px;flex:1;overflow:hidden}
+.fix-mid{display:flex;flex:1;overflow:hidden;min-height:0}
+.fix-rp{width:280px;min-width:260px;display:flex;flex-direction:column;overflow:hidden;border-right:1px solid rgba(255,255,255,.06);background:rgba(5,5,16,.35);backdrop-filter:blur(8px)}
+.fix-lp{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* bottom bar (fixer) */
+.fix-bot{display:flex;align-items:stretch;border-top:1px solid rgba(255,255,255,.06);background:rgba(5,5,16,.5);flex-shrink:0;backdrop-filter:blur(8px)}
+.fix-run{padding:10px 14px;display:flex;align-items:center;gap:10px;border-right:1px solid rgba(255,255,255,.06)}
+.fix-stats{display:flex;flex:1;align-items:center}
+.fix-stat{flex:1;text-align:center;padding:10px 0;border-right:1px solid rgba(255,255,255,.06)}
+.fix-stat:last-child{border-right:none}
+.fix-sv{font-size:22px;font-weight:900;color:var(--t4);font-variant-numeric:tabular-nums;transition:.4s}
+.fix-sv.g{color:var(--ok);text-shadow:0 0 16px rgba(34,197,94,.4)}
+.fix-sv.p{color:var(--accent-hi);text-shadow:0 0 16px var(--accent-glow)}
+.fix-sl{font-size:9px;color:var(--t4);text-transform:uppercase;letter-spacing:1px;margin-top:2px;transition:.4s}
+.fix-sl.lit{color:var(--t3)}
+
+/* Status pills */
+.spill{display:flex;align-items:center;gap:5px;padding:3px 10px;border-radius:14px;font-size:9px;font-weight:700;letter-spacing:1px;transition:.25s}
+.spill.idle{background:rgba(30,48,80,.5);color:var(--t4);border:1px solid rgba(255,255,255,.08)}
+.spill.running{background:rgba(52,211,153,.1);color:var(--ok);border:1px solid rgba(52,211,153,.3)}
+.spill.done{background:rgba(0,136,204,.1);color:var(--accent-hi);border:1px solid rgba(0,136,204,.3)}
+.spdot{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0}
+.spdot.blink{animation:pulse 1s infinite}
+
+/* seg toggle (decrypt) */
+.seg{display:flex;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:3px;gap:2px;margin-bottom:6px}
+.seg label{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;padding:5px 8px;border-radius:9px;font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--t3);transition:.15s;margin:0}
+.seg label:hover{color:var(--t2);background:rgba(255,255,255,.04)}
+.seg input[type=radio]{display:none}
+.seg label:has(input:checked){background:rgba(0,136,204,.15);color:var(--accent-hi);border:1px solid rgba(0,136,204,.35)}
+
+/* resource card (fixer) */
+.rc{background:rgba(12,22,40,.5);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:10px 12px;margin-bottom:5px;transition:.15s}
+.rc:hover{border-color:rgba(255,255,255,.12);transform:translateX(3px)}
+.rc-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.rc-ico{width:28px;height:28px;border-radius:7px;flex-shrink:0;background:linear-gradient(135deg,rgba(14,165,233,.2),rgba(2,132,199,.1));border:1px solid rgba(56,189,248,.2);display:flex;align-items:center;justify-content:center;font-size:13px}
+.rc-name{flex:1;font-size:11px;font-weight:700;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-chips{display:flex;gap:3px}
+.rchip{font-size:9px;font-weight:700;padding:2px 6px;border-radius:12px}
+.rchip.m{background:rgba(56,189,248,.14);color:var(--accent-hi);border:1px solid rgba(56,189,248,.22)}
+.rchip.e{background:rgba(58,80,112,.2);color:var(--t3);border:1px solid rgba(255,255,255,.08)}
+.rcbar{height:3px;background:rgba(0,0,0,.3);border-radius:3px;overflow:hidden}
+.rcfill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--accent-hi));transition:width .9s}
+
+/* queue item (decrypt) */
+.qi{display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.015);border:1px solid rgba(255,255,255,.06);font-family:var(--m);font-size:11px;color:var(--t3);transition:.15s;margin-bottom:3px}
+.qi:hover{border-color:rgba(255,255,255,.12);color:var(--t2)}
+.qi.processing{border-color:rgba(0,136,204,.3);color:var(--accent-hi);background:rgba(0,136,204,.03)}
+.qi.success{border-color:rgba(34,197,94,.22);color:var(--ok);background:rgba(34,197,94,.03)}
+.qi.failed{border-color:rgba(239,68,68,.22);color:var(--fail);background:rgba(239,68,68,.03)}
+.qi-ico{flex-shrink:0;font-size:11px}
+.qi-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qi-dot{width:5px;height:5px;border-radius:50%;background:var(--t4);flex-shrink:0}
+.qi.processing .qi-dot{background:var(--accent);animation:pulse .65s infinite}
+.qi.success .qi-dot{background:var(--ok)}.qi.failed .qi-dot{background:var(--fail)}
+
+/* hero card (decrypt) */
+.hero{background:rgba(0,136,204,.03);border:1px solid rgba(0,136,204,.15);border-radius:14px;padding:12px 16px;text-align:center;flex-shrink:0;position:relative;overflow:hidden;backdrop-filter:blur(8px)}
+.hero::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(0,136,204,.5),transparent);animation:heroScan 3s linear infinite;background-size:300% 100%}
+@keyframes heroScan{0%{background-position:100% 0}100%{background-position:-100% 0}}
+.hero-name{font-size:14px;font-weight:600;color:var(--t1);margin-bottom:3px;word-break:break-all}
+.hero-status{font-family:var(--m);font-size:11px;color:var(--t3)}
+
+/* chips (decrypt) */
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;flex-shrink:0}
+.chip{background:rgba(255,255,255,.015);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:7px 10px;display:flex;flex-direction:column;gap:3px;backdrop-filter:blur(6px)}
+.chip-lbl{font-family:var(--m);font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--t3)}
+.chip-val{font-family:var(--m);font-size:11px;font-weight:500;color:var(--t2)}
+</style>
+</head>
+<body>
+
+<canvas id="bgC"></canvas>
+<div id="bgOrbs"></div>
+<div id="bgNoise"></div>
+<div id="bgVig"></div>
+<div class="bgImg"></div>
+
+<svg style="position:absolute;width:0;height:0"><defs><linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#005f8c"/><stop offset="50%" stop-color="#0088cc"/><stop offset="100%" stop-color="#4dc9f6"/></linearGradient></defs></svg>
+
+<div class="shell">
+<!-- HEADER -->
+<header class="hdr">
+  <div class="hdr-bar"></div>
+  <div class="hdr-brand">
+    <div class="hdr-icon"><img src="logo.jpg" alt="P"></div>
+    <div><div class="hdr-name"><span class="hdr-pfx">ThePlug</span> Toolkit</div><div class="hdr-sub">v1.0 · All-in-One Engine</div></div>
+  </div>
+  <div class="hdr-mid">
+    <div class="hdr-stat"><div class="hdr-stat-val accent" id="hSpeed">0.0</div><div class="hdr-stat-lbl">MB/s</div></div>
+    <div class="hdr-stat"><div class="hdr-stat-val" id="hRes">0</div><div class="hdr-stat-lbl">Resources</div></div>
+    <div class="hdr-stat"><div class="hdr-stat-val accent" id="hFiles">0</div><div class="hdr-stat-lbl">Files</div></div>
+  </div>
+  <div class="hdr-right">
+    <a href="#" class="discord-btn" onclick="api.openDiscord();return false" title="Join Discord"><svg width="16" height="12" viewBox="0 0 71 55" fill="#5865F2"><path d="M60.1 4.9A58.5 58.5 0 0045.4.2a.2.2 0 00-.2.1 40.8 40.8 0 00-1.8 3.7 54 54 0 00-16.2 0A37 37 0 0025.4.3a.2.2 0 00-.2-.1A58.4 58.4 0 0010.5 5a.2.2 0 00-.1 0A59.7 59.7 0 00.3 45.4a.2.2 0 000 .2 58.9 58.9 0 0017.7 9 .2.2 0 00.3-.1 42 42 0 003.6-5.9.2.2 0 00-.1-.3 38.8 38.8 0 01-5.5-2.7.2.2 0 01 0-.4l1.1-.9a.2.2 0 01.2 0 42 42 0 0035.8 0 .2.2 0 01.2 0l1.1.9a.2.2 0 010 .4 36.4 36.4 0 01-5.5 2.7.2.2 0 00-.1.3 47.2 47.2 0 003.6 5.9.2.2 0 00.3.1A58.7 58.7 0 0070.3 45.6a.2.2 0 000-.2A59.2 59.2 0 0060.2 5a.2.2 0 00-.1 0zM23.7 37.3c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2 6.5 3.3 6.4 7.2c0 4-2.8 7.2-6.4 7.2zm23.6 0c-3.5 0-6.4-3.2-6.4-7.2s2.8-7.2 6.4-7.2 6.5 3.3 6.4 7.2c0 4-2.9 7.2-6.4 7.2z"/></svg></a>
+  </div>
+</header>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" data-tab="pipe" onclick="switchTab('pipe')">Smart Auto</div>
+  <div class="tab" data-tab="dump" onclick="switchTab('dump')">Dumper</div>
+  <div class="tab" data-tab="dec" onclick="switchTab('dec')">Decryptor</div>
+  <div class="tab" data-tab="fix" onclick="switchTab('fix')">Fixer</div>
+</div>
+
+<!-- PIPELINE TAB -->
+<div class="pane active" id="pane-pipe" style="padding:8px;gap:8px">
+  <div class="panel" style="flex:0 0 auto">
+    <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+      <div style="flex:1;min-width:220px"><label style="font-size:9px;color:var(--t3);margin-bottom:4px;display:block;text-transform:uppercase;letter-spacing:1px">CFX Server Link</label><div style="display:flex;gap:4px"><input type="text" id="pipeCfx" placeholder="cfx.re/join/xxxxxx or IP:PORT" style="flex:1"><button class="btn btn-s" id="btnPipeConn" title="Connect to browse and select specific resources before running" style="white-space:nowrap">&#128279; Browse</button></div></div>
+      <div class="step-toggles">
+        <div class="step-toggle on" data-step="dump" title="Toggle dump ON/OFF"><span class="st-dot"></span> &#128229; Dump</div>
+        <div class="step-toggle on" data-step="decrypt" title="Toggle decrypt ON/OFF"><span class="st-dot"></span> &#128274; Decrypt</div>
+        <div class="step-toggle on" data-step="fix" title="Toggle fix ON/OFF"><span class="st-dot"></span> &#128295; Fix</div>
+      </div>
+      <button class="btn btn-p" id="btnPipeRun" title="Run the full pipeline">&#9654; Run Pipeline</button>
+      <button class="btn btn-d" id="btnPipeStop" disabled title="Stop the running pipeline">&#9632; Stop</button>
+      <button class="btn btn-s" onclick="openSmartOut()" title="Open SmartAuto_Output folder">Open Output</button>
+    </div>
+    <div class="pbar" style="margin-top:8px"><div class="pfill" id="pipeProg"></div></div>
+  </div>
+  <div id="pipeResPanel" class="panel" style="flex:0 0 auto;display:none;overflow:hidden">
+    <div class="sec-hd" style="margin-bottom:4px"><span class="sec-dot"></span><span class="sec-lbl">Resource Selection</span><span style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:10px;color:var(--t3);font-family:var(--m)"><span><span id="pipeSelCount" style="color:var(--accent-hi)">0</span> / <span id="pipeTotalCount">0</span></span><button class="btn btn-s" style="padding:2px 6px;font-size:9px" id="pipeSelAll" title="Select all resources">All</button><button class="btn btn-s" style="padding:2px 6px;font-size:9px" id="pipeSelNone" title="Deselect all resources">None</button></span></div>
+    <input type="text" id="pipeResSearch" placeholder="Filter resources..." spellcheck="false" style="margin-bottom:4px;padding:5px 8px;font-size:10px">
+    <div class="rlist" id="pipeResList" style="max-height:140px;overflow-y:auto"></div>
+  </div>
+  <div class="sg" style="grid-template-columns:repeat(5,1fr)">
+    <div class="sc"><div class="sc-v cyan" id="pipeDumped">0</div><div class="sc-l">Dumped</div></div>
+    <div class="sc"><div class="sc-v green" id="pipeDecrypted">0</div><div class="sc-l">Decrypted</div></div>
+    <div class="sc"><div class="sc-v warn" id="pipeFixed">0</div><div class="sc-l">Fixed</div></div>
+    <div class="sc"><div class="sc-v red" id="pipeErrors">0</div><div class="sc-l">Errors</div></div>
+    <div class="sc"><div class="sc-v" id="pipeTime">--</div><div class="sc-l">Elapsed</div></div>
+  </div>
+  <div class="log-w" style="flex:1">
+    <div class="log-hdr"><span class="log-title">Pipeline Activity</span><div class="log-tabs"><button class="log-tab active" data-f="all" data-t="pipeLog">All</button><button class="log-tab" data-f="success" data-t="pipeLog">OK</button><button class="log-tab" data-f="error" data-t="pipeLog">Errors</button></div><button class="log-act" id="pipeClear">Clear</button></div>
+    <div class="log-body" id="pipeLog"><div class="empty-s"><div class="ico">&#128640;</div>Configure pipeline and click Run<br><span style="font-size:10px;color:var(--t4)">Tip: Click &#128279; Browse to pick specific resources, or just Run Pipeline to dump everything</span></div></div>
+  </div>
+</div>
+
+<!-- DUMPER TAB -->
+<div class="pane" id="pane-dump" style="padding:8px;gap:8px">
+  <div class="two-col">
+    <div class="col-l">
+      <div class="panel" style="flex:0 0 auto">
+        <div class="sec-hd"><span class="sec-dot"></span><span class="sec-lbl">Server Connection</span></div>
+        <input type="text" id="dCfx" placeholder="cfx.re/join/abc123" spellcheck="false">
+        <button class="btn btn-p" style="margin-top:8px;width:100%" id="btnDConnect">Connect to Server</button>
+      </div>
+      <div class="panel" style="flex:1;overflow:hidden">
+        <div class="sec-hd"><span class="sec-dot"></span><span class="sec-lbl">Resources</span></div>
+        <input type="text" id="dSearch" placeholder="Filter resources..." spellcheck="false" style="margin-bottom:6px">
+        <div style="display:flex;gap:4px;margin-bottom:6px">
+          <button class="btn btn-s" style="flex:1;padding:4px;font-size:10px" id="dSelAll">Select All</button>
+          <button class="btn btn-s" style="flex:1;padding:4px;font-size:10px" id="dSelNone">Clear</button>
+          <button class="btn btn-s" style="flex:1;padding:4px;font-size:10px" id="dInvert">Invert</button>
+        </div>
+        <div style="font-size:10px;color:var(--t3);font-family:var(--m);margin-bottom:4px"><span style="color:var(--accent-hi)" id="dSelCount">0</span> / <span id="dTotalCount">0</span> selected</div>
+        <div class="rlist" id="dResList"><div class="empty-s"><div class="ico">&#128225;</div>Connect to a server<br>to load resources</div></div>
+        <div style="display:flex;flex-direction:column;gap:5px;padding-top:8px">
+          <button class="btn btn-p" id="btnDDumpSel" disabled>Dump Selected</button>
+          <div style="display:flex;gap:5px"><button class="btn btn-s" style="flex:1" id="btnDDumpAll" disabled>Dump All</button><button class="btn btn-d" style="flex:1" id="btnDStop" disabled>Stop</button></div>
+          <button class="btn btn-s" onclick="api.openOutput()">Open Output</button>
+        </div>
+      </div>
+    </div>
+    <div class="col-r">
+      <div class="sg" style="grid-template-columns:repeat(6,1fr)">
+        <div class="sc"><div class="sc-v cyan" id="dSpeed">0.0</div><div class="sc-l">MB/s</div></div>
+        <div class="sc"><div class="sc-v" id="dFiles">0/0</div><div class="sc-l">Files</div></div>
+        <div class="sc"><div class="sc-v" id="dResources">0/0</div><div class="sc-l">Resources</div></div>
+        <div class="sc"><div class="sc-v red" id="dErrors">0</div><div class="sc-l">Errors</div></div>
+        <div class="sc"><div class="sc-v" id="dData">0 MB</div><div class="sc-l">Downloaded</div></div>
+        <div class="sc"><div class="sc-v" id="dTime">00:00</div><div class="sc-l">Elapsed</div></div>
+      </div>
+      <div class="log-w" style="flex:1">
+        <div class="log-hdr"><span class="log-title">Activity Log</span><div class="log-tabs"><button class="log-tab active" data-f="all" data-t="dLog">All</button><button class="log-tab" data-f="info" data-t="dLog">Info</button><button class="log-tab" data-f="success" data-t="dLog">OK</button><button class="log-tab" data-f="error" data-t="dLog">Errors</button></div><button class="log-act" id="dCopyLog">Copy</button><button class="log-act" id="dClearLog">Clear</button></div>
+        <div class="log-body" id="dLog"><div class="empty-s"><div class="ico">&#128203;</div>Activity log will appear here<br>when you connect</div></div>
+        <div class="pbar"><div class="pfill" id="dProg"></div></div>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;padding:4px 14px;background:rgba(5,5,16,.4);border-radius:8px;font-size:11px;font-family:var(--m);color:var(--t3);gap:12px;flex-shrink:0"><span><span class="spdot" id="dFootDot" style="display:inline-block;margin-right:4px"></span></span><span id="dFootStatus">Disconnected</span><span style="margin-left:auto">ThePlug Dumper v1.0</span></div>
+</div>
+
+<!-- DECRYPTOR TAB -->
+<div class="pane" id="pane-dec" style="padding:8px;gap:8px">
+  <div class="three-col">
+    <div class="panel" style="overflow-y:auto">
+      <div class="sec-hd"><span class="sec-dot"></span><span class="sec-lbl">Control Center</span></div>
+      <div style="margin-bottom:10px"><label style="font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--t3);display:block;margin-bottom:4px">Input Folder</label><div style="display:flex;gap:4px"><input type="text" id="decIn" placeholder="Select input folder..." readonly style="flex:1"><button class="ibtn" id="btnDecIn" title="Browse">&#128194;</button></div></div>
+      <div style="margin-bottom:10px"><label style="font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--t3);display:block;margin-bottom:4px">Output Folder</label><div style="display:flex;gap:4px"><input type="text" id="decOut" placeholder="Select output folder..." readonly style="flex:1"><button class="ibtn" id="btnDecOut" title="Open">&#128194;</button></div></div>
+      <div style="margin-bottom:10px"><label style="font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--t3);display:block;margin-bottom:4px">Key Source</label>
+        <div class="seg"><label><input type="radio" name="decKeyType" value="file" checked>&#128196; grants.txt</label><label><input type="radio" name="decKeyType" value="cfx">&#128273; CFX Key</label></div>
+        <div style="display:flex;gap:4px"><textarea id="decKey" placeholder="Browse for grants.txt or paste here..." style="min-height:44px;resize:none;flex:1"></textarea><button class="ibtn" id="btnDecKeyFile" style="height:auto;align-self:stretch">&#128194;</button></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:5px;margin-top:8px">
+        <button class="btn btn-p" id="btnDecStart"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Start Decryption</button>
+        <button class="btn btn-d" id="btnDecClear" title="Clear"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+      </div>
+      <div class="log-w" style="flex:1;margin-top:10px;min-height:100px">
+        <div class="log-hdr"><span class="log-title" style="font-size:8px">Session Log</span><button class="log-act" id="decSlogClear">&#8634;</button></div>
+        <div class="log-body" id="decSlog" style="font-size:10px"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="sec-hd"><span class="sec-dot"></span><span class="sec-lbl">Live Decryption</span></div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px;min-height:0">
+        <div class="hero"><div class="hero-name" id="decHeroName">Waiting to start...</div><div class="hero-status" id="decHeroStatus">Configure settings and click Start</div></div>
+        <div class="chips">
+          <div class="chip"><span class="chip-lbl">File Size</span><span class="chip-val" id="decFileSize">-</span></div>
+          <div class="chip"><span class="chip-lbl">Encryption</span><span class="chip-val" id="decEncType">-</span></div>
+          <div class="chip"><span class="chip-lbl">Resource</span><span class="chip-val" id="decResName">-</span></div>
+          <div class="chip"><span class="chip-lbl">Speed</span><span class="chip-val" id="decSpeed">0 f/s</span></div>
+        </div>
+        <div style="display:flex;gap:6px;flex:1;min-height:0">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;width:140px;flex-shrink:0">
+            <div class="ring-w"><svg viewBox="0 0 110 110"><circle class="ring-track" cx="55" cy="55" r="46"/><circle class="ring-fill" cx="55" cy="55" r="46" id="decRing"/></svg><div class="ring-pct" id="decRingPct">0%</div></div>
+            <div class="pbar" style="width:100%"><div class="pfill" id="decProg"></div></div>
+            <div class="sg" style="grid-template-columns:1fr 1fr;width:100%">
+              <div class="sc"><div class="sc-v" id="decTotal" style="font-size:20px">0</div><div class="sc-l">Total</div></div>
+              <div class="sc"><div class="sc-v" id="decDone" style="font-size:20px">0</div><div class="sc-l">Done</div></div>
+              <div class="sc"><div class="sc-v green" id="decOk" style="font-size:20px">0</div><div class="sc-l">OK</div></div>
+              <div class="sc"><div class="sc-v red" id="decFail" style="font-size:20px">0</div><div class="sc-l">Failed</div></div>
+              <div class="sc" style="grid-column:1/-1"><div class="sc-v warn" id="decCopied" style="font-size:20px">0</div><div class="sc-l">Copied</div></div>
+            </div>
+          </div>
+          <div class="log-w" style="flex:1">
+            <div class="log-hdr"><span class="log-title">File Activity</span><div style="display:flex;gap:8px;margin-left:auto;font-family:var(--m);font-size:10px;color:var(--t3)"><span style="display:flex;align-items:center;gap:3px"><span style="width:5px;height:5px;border-radius:50%;background:var(--ok);display:inline-block"></span><span id="decFeedOk">0</span></span><span style="display:flex;align-items:center;gap:3px"><span style="width:5px;height:5px;border-radius:50%;background:var(--warn);display:inline-block"></span><span id="decFeedCp">0</span></span><span style="display:flex;align-items:center;gap:3px"><span style="width:5px;height:5px;border-radius:50%;background:var(--fail);display:inline-block"></span><span id="decFeedFl">0</span></span></div></div>
+            <div class="log-body" id="decFeed"><div class="empty-s" style="font-size:11px">Waiting for decryption to start...</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="sec-hd"><span class="sec-dot"></span><span class="sec-lbl">Resource Queue</span><button class="ibtn" id="btnDecRefresh" style="width:24px;height:24px;margin-left:auto;font-size:10px">&#8635;</button></div>
+      <div style="flex:1;overflow-y:auto" id="decQueue"><div class="qi"><span class="qi-ico">&#128193;</span><span class="qi-name">No resource folders found</span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- FIXER TAB -->
+<div class="pane" id="pane-fix">
+  <div style="display:flex;gap:8px;padding:8px;flex-shrink:0">
+    <div class="fcard" style="flex:1" id="fixInCard">
+      <div class="fcard-ico inp">&#128229;</div>
+      <div class="fcard-body"><div class="fcard-tag">Input Folder</div><div class="fcard-title">Drop your MLO resource folders here</div><div class="fcard-path" id="fixInPath">-</div></div>
+      <div class="fcard-badge inp" id="fixInBadge">0 resources</div>
+    </div>
+    <div class="fcard" style="flex:1" id="fixOutCard">
+      <div class="fcard-ico out">&#128228;</div>
+      <div class="fcard-body"><div class="fcard-tag">Output Folder</div><div class="fcard-title">Fixed resources appear here</div><div class="fcard-path" id="fixOutPath">-</div></div>
+      <div class="fcard-badge out" id="fixOutBadge">Ready</div>
+    </div>
+  </div>
+  <div class="fix-mid">
+    <div class="fix-rp">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.06);flex-shrink:0">
+        <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--t4)">Resources</span>
+        <div style="display:flex;align-items:center;gap:6px"><span style="font-size:12px;font-weight:800;padding:2px 8px;border-radius:12px;background:rgba(56,189,248,.12);color:var(--accent-hi);border:1px solid rgba(56,189,248,.25)" id="fixRpBadge">0</span><button class="ibtn" style="width:26px;height:26px;font-size:12px" onclick="fixScan()" title="Refresh">&#8635;</button></div>
+      </div>
+      <div style="flex:1;overflow-y:auto;padding:8px" id="fixRScroll"><div class="empty-s"><div class="ico" style="font-size:32px">&#128193;</div><div style="font-size:12px;font-weight:700;color:var(--t3)">No resources yet</div><div style="font-size:10px;line-height:1.8;color:var(--t4)">Click Input Folder to open<br>then drop resource folders inside</div></div></div>
+    </div>
+    <div class="fix-lp">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.06);flex-shrink:0;background:rgba(5,5,16,.3)">
+        <div style="display:flex;align-items:center;gap:8px"><span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--t4)">Processing Log</span><div class="spill idle" id="fixSpill"><span class="spdot" id="fixSpdot"></span><span id="fixSplbl">IDLE</span></div></div>
+        <button class="btn btn-s" style="padding:4px 10px;font-size:10px" onclick="fixClearLog()">Clear</button>
+      </div>
+      <div id="fixProgArea" style="display:none;flex-direction:column;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.06);background:rgba(5,5,16,.4);flex-shrink:0;gap:6px">
+        <div style="display:flex;align-items:center;gap:10px"><span style="font-size:11px;color:var(--t3);flex:1" id="fixProgLbl">Processing...</span><span style="font-size:12px;font-weight:800;color:var(--t2);font-variant-numeric:tabular-nums" id="fixProgPct">0%</span></div>
+        <div class="pbar"><div class="pfill" id="fixProgFill"></div></div>
+        <div class="wchips"><div class="wchip"><div class="wchip-top"><span class="wdot" id="wd0"></span><span class="wlbl">W0</span><span class="wpct" id="wp0">-</span></div><div class="wbar"><div class="wfill" id="wf0"></div></div></div><div class="wchip"><div class="wchip-top"><span class="wdot" id="wd1"></span><span class="wlbl">W1</span><span class="wpct" id="wp1">-</span></div><div class="wbar"><div class="wfill" id="wf1"></div></div></div><div class="wchip"><div class="wchip-top"><span class="wdot" id="wd2"></span><span class="wlbl">W2</span><span class="wpct" id="wp2">-</span></div><div class="wbar"><div class="wfill" id="wf2"></div></div></div><div class="wchip"><div class="wchip-top"><span class="wdot" id="wd3"></span><span class="wlbl">W3</span><span class="wpct" id="wp3">-</span></div><div class="wbar"><div class="wfill" id="wf3"></div></div></div></div>
+      </div>
+      <div class="log-body" style="flex:1;padding:10px 16px;font-size:12px;line-height:2" id="fixLog"><div class="empty-s"><div class="ico" style="font-size:32px">&#128736;</div><div style="font-size:14px;font-weight:700;color:var(--t3)">ThePlug Vertex Fixer</div><div style="font-size:11px;line-height:1.8;color:var(--t4)">1. Click Input Folder to open in Explorer<br>2. Drop your MLO resource folders inside<br>3. Click &#8635; to refresh the list<br>4. Click &#9654; Run Fixer<br>5. Click Output Folder to grab fixed files</div></div></div>
+    </div>
+  </div>
+  <div class="fix-bot">
+    <div class="fix-run">
+      <button class="btn btn-p" style="padding:12px 28px;font-size:14px;font-weight:800" id="fixRunBtn" onclick="fixRun()">&#9654; Run Fixer</button>
+      <div style="font-size:10px;color:var(--t4);line-height:1.7;max-width:140px" id="fixRunHint">Drop MLO folders into<br><b style="color:var(--t3)">input</b>, then hit Run.</div>
+    </div>
+    <div class="fix-stats">
+      <div class="fix-stat"><div class="fix-sv" id="fs1">-</div><div class="fix-sl" id="fsl1">Buffers Fixed</div></div>
+      <div class="fix-stat"><div class="fix-sv" id="fs2">-</div><div class="fix-sl" id="fsl2">Files Done</div></div>
+      <div class="fix-stat"><div class="fix-sv" id="fs3">-</div><div class="fix-sl" id="fsl3">Copied</div></div>
+      <div class="fix-stat"><div class="fix-sv" id="fs4">-</div><div class="fix-sl" id="fsl4">Time</div></div>
+    </div>
+    <div style="padding:0 14px;display:flex;align-items:center"><button class="btn btn-g" id="fixOutBtn" style="display:none" onclick="fixOpenOut()">&#128228; Open Output</button></div>
+  </div>
+</div>
+
+</div>
+
+<script src="renderer.js"></script>
+</body>
+</html>
